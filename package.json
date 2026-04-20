@@ -4,6 +4,7 @@
   "description": "",
   "main": "e.js",
   "dependencies": {
+    "@sensslen/node-gamepad": "^1.0.8",
     "chardet": "^2.1.1",
     "cli-width": "^4.1.0",
     "express": "^5.2.1",

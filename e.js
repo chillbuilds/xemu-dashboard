@@ -58,7 +58,7 @@ app.post('/launch-game', (req, res) => {
 
   let child = spawn('/home/will/software/games/xemu/xemu_launch.sh', [gameSelection], { stdio: 'inherit' })
   
-  child.on('close', (code) => {
+  child.stdout.on('close', (code) => {
     console.log(code)
     gameRunState.gameRunning = false
   })
@@ -75,5 +75,5 @@ io.on('connection', (socket) => {
 
   controllerConnect(io, gameRunState)
 
-  setInterval(()=>{controllerConnect(io)}, 1000)
+  // setInterval(()=>{controllerConnect(io)}, 1000)
 })
