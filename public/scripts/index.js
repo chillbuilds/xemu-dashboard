@@ -1,6 +1,9 @@
 let selectionIndex = 0
 let gameCount;
 
+let cursorVisible = false
+document.documentElement.style.cursor = 'none'
+
 const socket = io()
 
 if(localStorage.getItem('selectionIndex')){
@@ -10,7 +13,6 @@ if(localStorage.getItem('selectionIndex')){
 let updateSelectedGame = () => {
 
     localStorage.setItem('selectionIndex', selectionIndex)
-    console.log(typeof localStorage.setItem('selectionIndex', selectionIndex))
 
     $($('.selected')[0]).removeClass('selected')
     $($('.game')[selectionIndex]).addClass('selected')
@@ -21,7 +23,17 @@ let updateSelectedGame = () => {
         inline: 'center'
     })
 
-    $('#header').text($($('.game')[selectionIndex]).attr('gameTitle'))
+    $('#game-title').text($($('.game')[selectionIndex]).attr('gameTitle'))
+}
+
+let toggleCursor = () => {
+    if(cursorVisible){
+        document.documentElement.style.cursor = 'none'
+        cursorVisible = false
+    }else{
+        document.documentElement.style.cursor = 'default'
+        cursorVisible = true
+    }
 }
 
 let launchGame = () => {
@@ -93,12 +105,13 @@ fetch('/game-list')
             </div>
         `)
     })
-    updateSelectedGame()
     gameCount = $('.game').length
 
     $('#game-list').append(`
         <div style=" position:relative; float:left; padding:5%;"></div>
     `)
+
+    updateSelectedGame()
 })
 
 $('#game-list').on('click', '.game', function () {
@@ -121,21 +134,35 @@ socket.on('controller-data', (data) => {
 
     console.log('input received:', data)
 
-    if(data == 'right'){
-        inputRight()
-    }
-    if(data == 'left'){
-        inputLeft()
-    }
-    if(data == 'up'){
-        inputUp()
-    }
-    if (data == 'down') {
-        inputDown()
-    }
-
-    if(data == 'a'){
-        launchGame()
+    switch(data) {
+        case 'right':
+            inputRight()
+            break;
+        case 'left':
+            inputLeft()
+            break;
+        case 'up':
+            inputUp()
+            break;
+        case 'down':
+            inputDown()
+            break;
+        case 'a':
+            launchGame()
+            break;
+        case 'connected':
+            $('#controller-icon-image').attr('src', './images/icons/controller-connected.svg')
+            $('#controller-icon').attr('style', 'opacity: 1.0;')
+            break;
+        case 'disconnected':
+            $('#controller-icon-image').attr('src', './images/icons/controller.svg')
+            $('#controller-icon').attr('style', 'opacity: 0.2;')
+            break;
+        case 'cursor-toggle':
+            toggleCursor()
+            break;
+        default:
+            break;
     }
 })
 
@@ -157,8 +184,10 @@ $(document).ready(()=>{
         if(event.key == 'Enter'){
             launchGame()
         }
-
-        $('#header').text($($('.game')[selectionIndex]).attr('gameTitle'))
+        if(event.key == ' '){
+            toggleCursor()
+        }
+        $('#game-title').text($($('.game')[selectionIndex]).attr('gameTitle'))
 
     })
 })

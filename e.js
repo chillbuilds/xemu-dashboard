@@ -6,7 +6,28 @@ import { fileURLToPath } from 'url'
 import {internalIpV4 } from 'internal-ip'
 import { Server } from 'socket.io'
 import http from 'http'
+import ps from 'ps-node'
 import { controllerConnect } from './controllers.js'
+
+setInterval(() => {
+  ps.lookup({
+    command: 'xemu.AppImage',
+    }, function(err, resultList ) {
+    if(err){
+      console.log(err)
+    }
+    if(resultList.length){
+      resultList.forEach(function( process ){
+        if( process ){
+            gameRunState.gameRunning = true
+            // console.log( 'PID: %s, COMMAND: %s, ARGUMENTS: %s', process.pid, process.command, process.arguments )
+        }
+      })
+    }else{
+      gameRunState.gameRunning = false
+    }
+  })
+}, 1000)
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
@@ -57,11 +78,6 @@ app.post('/launch-game', (req, res) => {
   const gameSelection = req.body
 
   let child = spawn('/home/will/software/games/xemu/xemu_launch.sh', [gameSelection], { stdio: 'inherit' })
-  
-  child.stdout.on('close', (code) => {
-    console.log(code)
-    gameRunState.gameRunning = false
-  })
 
   child.on('error', console.error)
 })
@@ -74,6 +90,4 @@ io.on('connection', (socket) => {
   console.log('frontend connected')
 
   controllerConnect(io, gameRunState)
-
-  // setInterval(()=>{controllerConnect(io)}, 1000)
 })

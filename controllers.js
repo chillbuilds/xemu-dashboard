@@ -1,21 +1,21 @@
 import Joystick from 'joystick'
+import fs from 'fs'
+import ps from 'ps-node'
 
-let controller1 = null
+let controller = null
 let reconnecting = false
 let connectAttempt = false
 
-export function controllerConnect(io, gameRunState) {
+export function controllerConnect(io, gameRunState){
 
     const reconnect = () => {
-        if (reconnecting) return
+        if(reconnecting) return
         reconnecting = true
 
-        if (controller1) {
-            controller1.removeAllListeners()
-            controller1 = null
+        if(controller){
+            controller.removeAllListeners()
+            controller = null
         }
-
-        console.log('Reconnecting in 1s...')
 
         setTimeout(() => {
             reconnecting = false
@@ -23,50 +23,80 @@ export function controllerConnect(io, gameRunState) {
         }, 1000)
     }
 
-    try {
-        controller1 = new Joystick(0, 3500, 350)
+    try{
+        controller = new Joystick(0, 3500, 350)
 
-        connectAttempt = false
-        console.log('player 1 controller connected')
+        if(fs.existsSync('/dev/input/js0')){
+            io.emit('controller-data', 'connected')
+            console.log('controller connected')
+            connectAttempt = false
+        }else{
+            io.emit('controller-data', 'disconnected')
+        }
 
-        controller1.on('button', data => {
-            if (!data.init) {
-                console.log('controller 1:', data)
-            }
+        controller.on('button', data => {
 
-            if (data.number == 0 && data.value == 1) {
+            if(data.init) return
+
+            console.log(data)
+
+            if(data.number == 0 && data.value == 1){
                 io.emit('controller-data', 'a')
+            }
+            if(data.number == 4 && data.value == 1){
+                io.emit('controller-data', 'cursor-toggle')
+            }
+            if(data.number == 8){
+                ps.lookup({
+                    command: 'xemu.AppImage',
+                    }, function(err, resultList){
+                    if(err){
+                      console.log(err)
+                    }
+                    resultList.forEach(function(process){
+                    if(process){
+                        ps.kill(process.pid, function(err){
+                            if(err){
+                                console.log(err)
+                            }else{
+                                console.log('xemu has been killed')
+                            }
+                        })
+                    }
+                    })
+                })
             }
         })
 
-        controller1.on('axis', data => {
-            if (!data.init) {
-                console.log('controller 1:', data)
-            }
+        controller.on('axis', data => {
+            if(data.init || gameRunState.gameRunning) return
 
-            if (data.number == 0 && data.value > 32700 && !gameRunState.gameRunning) {
+            console.log(data)
+
+            if(data.number == 0 && data.value >= 32700){
                 io.emit('controller-data', 'right')
             }
-            if (data.number == 0 && data.value < -32700 && !gameRunState.gameRunning) {
+            if(data.number == 0 && data.value <= -32700){
                 io.emit('controller-data', 'left')
             }
-            if (data.number == 1 && data.value > 32700 && !gameRunState.gameRunning) {
+            if(data.number == 1 && data.value >= 32700){
                 io.emit('controller-data', 'down')
             }
-            if (data.number == 1 && data.value < -32700 && !gameRunState.gameRunning) {
+            if(data.number == 1 && data.value <= -32700){
                 io.emit('controller-data', 'up')
             }
         })
 
-        controller1.on('error', (err) => {
+        controller.on('error', (err) => {
             if(!connectAttempt){
-                console.log('player 1 controller not found')
+                console.log('controller not found')
+                io.emit('controller-data', err)
                 connectAttempt = true
             }
             reconnect()
         })
 
-    } catch(err){
+    }catch(err){
         console.log('failed to connect:', err.message)
         reconnect()
     }
